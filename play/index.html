@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Arsène Lupin: The 1907 Campaign · Demo</title>
+<meta name="theme-color" content="#08070a">
+<link rel="icon" href="../media/icon.png">
+<link rel="apple-touch-icon" href="../media/icon.png">
+<script>
+(function(){
+// phone screens are 3x: 2x is plenty for the interface and halves the fill cost
+var d=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),r=window.devicePixelRatio;
+try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){return Math.min(2,(d&&d.get?d.get.call(window):r)||1);}});}catch(e){}
+// the engine travels gzipped
+var f=window.fetch.bind(window);
+window.fetch=function(u,o){var s=typeof u==='string'?u:(u&&u.url)||'';
+if(/index\.wasm(\?.*)?$/.test(s)){return f('index.wasm.dat').then(function(r){
+return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{status:200,headers:{'Content-Type':'application/wasm'}});});}
+return f(u,o);};
+})();
+</script>
+<style>
+@font-face{font-family:Titles;src:url(../media/Titles.woff2) format('woff2');font-display:block}
+html,body,#canvas{margin:0;padding:0;border:0}
+body{background:#08070a;color:#f4e9cf;overflow:hidden;touch-action:none;font:16px/1.5 Georgia,'Times New Roman',serif}
+#canvas{display:block;outline:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:0 24px calc(9vh + env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;
+background:linear-gradient(180deg,rgba(8,7,10,.25),rgba(8,7,10,.55) 45%,#08070a 92%),url(../media/loading.jpg) center 30%/cover #08070a;transition:opacity .5s}
+#load.gone{opacity:0;pointer-events:none}
+h1{margin:0;font:400 clamp(34px,7vw,64px)/1 Titles,Georgia,serif;letter-spacing:.04em;color:#ffd98a}
+p{margin:0;max-width:44em}
+#bar{width:min(420px,80vw);height:3px;background:rgba(244,233,207,.18);margin-top:10px}
+#bar i{display:block;height:100%;width:0;background:#ffd98a;transition:width .2s}
+#note{color:#cfc4ae;font-size:15px;min-height:1.5em;font-variant-numeric:tabular-nums}
+#keys{color:#a99f8c;font-size:14px}
+#note.bad{color:#ffb0a0}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load">
+<h1>Arsène Lupin</h1>
+<p>The 1907 Campaign · Demo: the prologue, chapter one and the races at Longchamp</p>
+<div id="bar"><i></i></div>
+<p id="note" role="status">Loading…</p>
+<p id="keys"></p>
+</div>
+<script src="index.js"></script>
+<script>
+(function(){
+const CONFIG={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":27062000,"index.wasm":37234631},"focusCanvas":true,"gdextensionLibs":[]};
+const engine=new Engine(CONFIG), box=document.getElementById('load'), bar=document.querySelector('#bar i'), note=document.getElementById('note');
+document.getElementById('keys').textContent=matchMedia('(pointer:coarse)').matches?'Hold the phone sideways. Best with sound.':'WASD walk · mouse camera · Shift run · C sneak · E use · Space hit · M map. Best with sound.';
+function fail(e){console.error(e);note.className='bad';note.textContent='The demo could not start: '+((e&&e.message)||e)+'. Please try a current version of Chrome, Edge, Firefox or Safari.';}
+function voices(){fetch('voice.pck').then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(function(b){
+engine.copyToFS('/voice.pck',b);engine.copyToFS('/voice.pck.ok',new Uint8Array([1]).buffer);}).catch(function(e){console.warn('voice.pck',e);});}
+const missing=Engine.getMissingFeatures({threads:false});
+if(missing.length||typeof DecompressionStream==='undefined'){fail(missing.join(', ')||'this browser is too old');return;}
+engine.startGame({onProgress:function(a,b){if(b>0){bar.style.width=(100*a/b).toFixed(1)+'%';note.textContent=a<b?'Loading '+(a/1e6).toFixed(0)+' of '+(b/1e6).toFixed(0)+' MB':'Lighting the street lamps…';}}})
+.then(function(){box.className='gone';setTimeout(function(){box.remove();},600);voices();},fail);
+}());
+</script>
+</body>
+</html>
